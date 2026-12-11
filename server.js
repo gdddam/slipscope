@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     res.end(JSON.stringify(obj));
   };
   try {
-    if (url.pathname === '/healthz') {
+    if (url.pathname === '/healthz' || url.pathname === '/api/healthz') {
       return json(200, { ok: true, live: hasLiveAccess() });
     }
     if (url.pathname === '/api/demo') {
