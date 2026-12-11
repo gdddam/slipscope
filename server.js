@@ -22,7 +22,9 @@ async function solBalance(wallet) {
   }
 }
 
-const server = createServer(async (req, res) => {
+// Exported for Vercel serverless (api/index.js re-exports this);
+// `node server.js` still runs it as a plain HTTP server locally.
+export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const json = (code, obj) => {
     res.writeHead(code, { 'content-type': 'application/json' });
@@ -57,6 +59,10 @@ const server = createServer(async (req, res) => {
   } catch (err) {
     json(500, { error: String(err.message || err) });
   }
-});
+}
 
-server.listen(PORT, () => console.log(`SlipScope on http://localhost:${PORT}`));
+if (import.meta.url === `file://${process.argv[1]}`) {
+  createServer(handler).listen(PORT, () =>
+    console.log(`SlipScope on http://localhost:${PORT}`)
+  );
+}

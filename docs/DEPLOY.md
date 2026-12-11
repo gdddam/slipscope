@@ -1,37 +1,60 @@
-# Deploy SlipScope (free hosts)
+# Deploy SlipScope (free, no credit card)
 
-SlipScope is a zero-dependency Node ≥20 server (`npm start`, binds
-`$PORT`). No build step, no database. The only secret is
+SlipScope is a zero-dependency Node ≥20 app. The only secret is
 `COINGECKO_API_KEY` — set it in the host's env UI, never in the repo.
-Without the key the deploy still works in labeled demo mode, so deploy
-can happen before the Analyst key email arrives.
+Without the key the deploy still works in labeled demo mode.
 
-**Do not deploy until enola approves** public repo + host account.
+**Render now asks for a credit card — use Vercel instead (free Hobby
+plan, GitHub login, no card).**
 
-## Option A — Render (free web service, simplest)
-1. Push repo to GitHub (enola's @gdddam, public).
-2. render.com → New → Web Service → connect repo.
-3. Runtime: Node. Build command: *(empty)*. Start command: `npm start`.
-4. Env: `COINGECKO_API_KEY` = Analyst key (add when email arrives).
-5. Health check path: `/healthz`. Free tier sleeps when idle — first
-   judge click may take ~30s; demo mode still renders after wake.
+## Vercel — exact click steps for enola
 
-## Option B — Railway / Fly.io (small free credit)
-- Railway: New Project → Deploy from GitHub → variables:
-  `COINGECKO_API_KEY`. Start command auto-detected (`npm start`).
-- Fly.io: `fly launch` (Node detected), `fly secrets set
-  COINGECKO_API_KEY=...`, `fly deploy`. Needs enola's Fly account + card
-  on file for some regions — prefer Render if no card.
+Repo: `gdddam/slipscope` (already pushed, includes `vercel.json` +
+`api/index.js` serverless entry; `public/index.html` is served
+statically, `/api/*` and `/healthz` rewrite to the function).
 
-## Option C — VPS / tunnel (fallback)
-Any box with Node 20: `COINGECKO_API_KEY=... PORT=4173 npm start`
-behind Caddy/nginx HTTPS. A Cloudflare Tunnel from a home machine also
-works for judging week, but uptime is on us — last resort.
+1. Open **vercel.com** → **Sign Up / Log In** → **Continue with
+   GitHub** (account `gdddam`). No card asked on Hobby plan.
+2. Dashboard → **Add New… → Project**.
+3. **Import Git Repository** → find **`slipscope`** → **Import**.
+   (If the repo list is empty: **Adjust GitHub App Permissions** →
+   grant access to `slipscope` → back to import.)
+4. Configure Project screen:
+   - Framework Preset: **Other** (auto-detected; leave as is).
+   - Root Directory: `./` (default).
+   - Build Command / Output Directory / Install Command: leave
+     defaults/empty — zero dependencies, no build step.
+5. **Environment Variables** (expand that section before deploying):
+   - Name: `COINGECKO_API_KEY`
+   - Value: paste the Analyst key from the CoinGecko email.
+   - Environments: Production (default all is fine).
+   - Click **Add**.
+6. Click **Deploy**. Wait ~1 minute for "Congratulations".
+7. Open the production URL (`slipscope-….vercel.app`):
+   - `/` → dashboard loads.
+   - `/healthz` → `{"ok":true,"live":true}`.
+   - Paste a Solana wallet → live report (first audit can take
+     ~10–20s; function `maxDuration` is set to 60s in `vercel.json`).
+8. Send the production URL back to Saza for verification + README
+   demo link + Superteam submission.
+
+Notes:
+- Every push to `main` auto-redeploys.
+- If env var was added after first deploy: Project → Settings →
+  Environment Variables → add → Deployments → ⋯ → **Redeploy**.
+- Hobby plan is free and card-free; functions sleep when idle but
+  cold start is ~1s, much better than Render free for judges.
+
+## Fallbacks (only if Vercel blocks)
+- **Netlify** free: import repo, publish dir `public`, functions
+  would need a Netlify adapter — ask Saza first.
+- **VPS / tunnel**: `COINGECKO_API_KEY=... PORT=4173 npm start`
+  behind Caddy/nginx HTTPS. Last resort.
 
 ## Pre-deploy checklist
-- [ ] `npm test` green (12/12)
-- [ ] `.env` not committed (gitignored), key only in host env
-- [ ] `/healthz` returns `{"ok":true,"live":true}` once key is set
+- [x] `npm test` green (12/12)
+- [x] `.env` not committed (gitignored), key only in host env
+- [x] Local `node server.js` + serverless handler both verified
+- [ ] `/healthz` returns `{"ok":true,"live":true}` on Vercel
 - [ ] Live audit of one public wallet returns scored trades
-- [ ] Demo banner absent in live mode, present without key
 - [ ] README demo link updated to the deployed URL
