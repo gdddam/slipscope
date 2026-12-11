@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: slipscope
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: COINGECKO_API_KEY
+        sync: false
