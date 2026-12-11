@@ -1,0 +1,1 @@
+{"description":"Solana execution-quality report: every swap fill vs pool market price, hidden slippage cost totaled. Built for Superteam Long Tail hackathon (Trading track).","engines":{"node":">=20"},"license":"MIT","name":"slipscope","scripts":{"start":"node server.js","test":"node --test"},"type":"module","version":"0.1.0"}

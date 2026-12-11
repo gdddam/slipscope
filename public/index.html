@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SlipScope — What did slippage really cost your Solana wallet?</title>
+<meta name="description" content="Execution-quality audit for Solana wallets: every DEX swap fill vs the pool market price at that minute, hidden slippage cost totaled per venue. Data by CoinGecko API.">
+<style>
+  :root{
+    --bg:#070a12; --panel:#0e1422; --panel2:#111a2e; --line:#1e2a44;
+    --text:#eef2fb; --muted:#93a1bb; --accent:#7c5cff; --accent2:#14f195;
+    --bad:#ff7a7a; --warn:#ffc24b; --good:#3fe0a0;
+  }
+  *{box-sizing:border-box}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:
+    radial-gradient(900px 480px at 85% -10%,rgba(124,92,255,.28),transparent 60%),
+    radial-gradient(700px 420px at -10% 0%,rgba(20,241,149,.14),transparent 55%),
+    var(--bg);color:var(--text);margin:0;padding:2.5rem 1.25rem 3rem}
+  .wrap{max-width:1060px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:.6rem;font-weight:800;letter-spacing:.02em}
+  .brand .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 18px rgba(124,92,255,.8)}
+  h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;margin:1.2rem 0 .6rem;max-width:18ch}
+  h1 .hl{background:linear-gradient(90deg,var(--accent2),#7cc7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:1.08rem;max-width:62ch;margin:0 0 1.8rem}
+  .row{display:flex;gap:.6rem;flex-wrap:wrap}
+  input{flex:1;min-width:280px;padding:.85rem 1rem;border-radius:.7rem;border:1px solid var(--line);background:rgba(14,20,34,.85);color:#fff;font-size:1rem}
+  input:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button{padding:.85rem 1.4rem;border-radius:.7rem;border:0;font-weight:700;cursor:pointer;font-size:1rem}
+  #go{background:linear-gradient(90deg,var(--accent),#5b8cff);color:#fff}
+  #demoBtn{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button:hover{filter:brightness(1.12)}
+  #status{color:var(--warn);min-height:1.4em}
+  .demo{background:rgba(255,194,75,.1);border:1px solid rgba(255,194,75,.55);color:#ffd98a;
+    padding:.7rem 1rem;border-radius:.7rem;font-weight:600}
+  .hero{display:grid;grid-template-columns:220px 1fr;gap:1rem;margin:1.4rem 0}
+  @media(max-width:640px){.hero{grid-template-columns:1fr}}
+  .gradeCard{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);
+    border-radius:1rem;padding:1.2rem;text-align:center}
+  .grade{font-size:5rem;font-weight:900;line-height:1}
+  .grade.A{color:var(--good)} .grade.B{color:#9fe870} .grade.C{color:var(--warn)}
+  .grade.D{color:#ff9a5c} .grade.F{color:var(--bad)}
+  .gradeLabel{color:var(--muted);margin-top:.4rem}
+  .bands{display:flex;gap:.35rem;justify-content:center;margin-top:.9rem;font-size:.75rem;color:var(--muted)}
+  .bands span{border:1px solid var(--line);border-radius:.45rem;padding:.2rem .45rem}
+  .bands span.on{border-color:var(--accent2);color:var(--text);font-weight:800}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem}
+  .card{background:rgba(14,20,34,.85);border:1px solid var(--line);border-radius:1rem;padding:1.05rem}
+  .card .v{font-size:1.65rem;font-weight:800}
+  .card .k{color:var(--muted);font-size:.85rem;margin-top:.25rem}
+  .card .note{color:var(--muted);font-size:.8rem;margin-top:.45rem}
+  section{margin-top:2.2rem}
+  h2{font-size:1.3rem;margin:0 0 .3rem}
+  .hint{color:var(--muted);margin:0 0 1rem;font-size:.95rem}
+  .venue{display:grid;grid-template-columns:130px 1fr 190px;gap:1rem;align-items:center;
+    padding:.75rem 0;border-bottom:1px solid var(--line)}
+  @media(max-width:640px){.venue{grid-template-columns:100px 1fr}.venue .nums{grid-column:1/-1}}
+  .bar{height:12px;background:#182238;border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--warn),var(--bad))}
+  .venue .nums{color:var(--muted);font-size:.9rem;text-align:right}
+  .venue .nums b{color:var(--text)}
+  .worstGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem}
+  .worst{background:rgba(255,122,122,.06);border:1px solid rgba(255,122,122,.35);border-radius:1rem;padding:1rem}
+  .worst .cost{font-size:1.5rem;font-weight:800;color:var(--bad)}
+  .worst .meta{color:var(--muted);font-size:.88rem;margin-top:.35rem;line-height:1.5}
+  .tableWrap{overflow-x:auto;border:1px solid var(--line);border-radius:1rem}
+  table{width:100%;border-collapse:collapse;font-size:.92rem;background:rgba(14,20,34,.6)}
+  th,td{text-align:left;padding:.6rem .75rem;border-bottom:1px solid #182238;white-space:nowrap}
+  th{color:var(--muted);font-weight:600}
+  .bad{color:var(--bad);font-weight:700}.good{color:var(--good);font-weight:700}
+  .tag{display:inline-block;padding:.12rem .5rem;border-radius:99px;font-size:.78rem;font-weight:700}
+  .tag.buy{background:rgba(20,241,149,.14);color:var(--good)}
+  .tag.sell{background:rgba(255,122,122,.14);color:var(--bad)}
+  .tag.unscored{background:rgba(255,194,75,.14);color:var(--warn)}
+  .method{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem}
+  .method .card p{color:var(--muted);line-height:1.55;margin:.4rem 0 0}
+  footer{color:var(--muted);margin-top:2.6rem;font-size:.88rem;line-height:1.6;border-top:1px solid var(--line);padding-top:1.2rem}
+  footer b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span> SlipScope</div>
+  <h1>What did slippage <span class="hl">really cost</span> your Solana wallet?</h1>
+  <p class="sub">Every DEX swap fill, compared with the pool's market price at that
+  minute. The hidden execution cost — totaled per trade, per venue, with a grade.
+  No signing, no custody: read-only.</p>
+  <div class="row">
+    <input id="wallet" placeholder="Paste a Solana wallet address" autocomplete="off" spellcheck="false">
+    <button id="go">Audit wallet</button>
+    <button id="demoBtn">See demo</button>
+  </div>
+  <p id="status"></p>
+  <div id="out"></div>
+
+  <section>
+    <h2>How the audit works</h2>
+    <p class="hint">Numbers right, risk visible — including what we refuse to guess.</p>
+    <div class="method">
+      <div class="card"><b>1 · Your fills</b><p>CoinGecko's wallet-trades endpoint returns the wallet's Solana DEX swaps with fill prices and USD volume.</p></div>
+      <div class="card"><b>2 · The benchmark</b><p>Each fill is compared with its pool's OHLCV minute-close nearest the trade timestamp — the market price you should have gotten.</p></div>
+      <div class="card"><b>3 · The honest part</b><p>No benchmark candle within 5 minutes? The trade is labeled <b>unscored</b>, never estimated. Fills that beat the benchmark count as savings.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Data by CoinGecko API</b> (wallet trades + pool OHLCV, Solana onchain).
+    Benchmark = pool minute-close nearest the trade; adverse slippage in basis
+    points, cost ≈ volume × bps / 10,000. Built for the Superteam Long Tail
+    hackathon — Trading &amp; Financial Markets track.
+  </footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt$ = n => n == null ? '—' : (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString(undefined,{maximumFractionDigits:2});
+const fmtBps = n => n == null ? '—' : n.toFixed(1) + ' bps';
+const fmtTime = ts => { const d = new Date(ts); return isNaN(d) ? esc(ts) :
+  d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' ' +
+  d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); };
+const GRADE_LABEL = {A:'tight execution',B:'healthy',C:'leaking',D:'expensive fills',F:'execution is the strategy now','—':'not enough scored trades'};
+
+async function load(path) {
+  $('status').textContent = 'Auditing…';
+  try {
+    const r = await fetch(path);
+    const d = await r.json();
+    if (!r.ok) { $('status').textContent = d.error || 'Error'; return; }
+    $('status').textContent = '';
+    render(d);
+  } catch (e) { $('status').textContent = 'Network error — is the server running?'; }
+}
+
+function render(d) {
+  const s = d.summary;
+  const bands = ['A','B','C','D','F'].map(g =>
+    `<span class="${g === s.grade ? 'on' : ''}">${g}</span>`).join('');
+  const venueRows = d.byDex.map(x => `
+    <div class="venue">
+      <b>${esc(x.dex)}</b>
+      <div class="bar"><i style="width:${Math.max(2, x.costSharePct)}%"></i></div>
+      <div class="nums"><b>${fmt$(x.costUsd)}</b> · ${fmtBps(x.weightedBps)}<br>
+      ${x.trades} trades · ${fmt$(x.volumeUsd)} vol</div>
+    </div>`).join('');
+  const worstCards = d.worst.map(t => `
+    <div class="worst">
+      <div class="cost">${fmt$(t.costUsd)}</div>
+      <div class="meta"><b>${esc(t.side)} ${esc(t.token)}</b> on ${esc(t.dex)}<br>
+      ${fmtBps(t.adverseBps)} adverse on ${fmt$(t.volumeUsd)}<br>${fmtTime(t.ts)}</div>
+    </div>`).join('');
+  const tradeRows = d.trades.map(t => `
+    <tr>
+      <td>${fmtTime(t.ts)}</td>
+      <td><span class="tag ${esc(t.side)}">${esc(t.side)}</span></td>
+      <td><b>${esc(t.token)}</b></td><td>${esc(t.dex)}</td>
+      <td>${fmt$(t.volumeUsd)}</td>
+      ${t.scored
+        ? `<td class="${t.adverseBps > 30 ? 'bad' : 'good'}">${fmtBps(t.adverseBps)}</td>
+           <td class="${t.costUsd > 0 ? 'bad' : 'good'}">${fmt$(t.costUsd)}</td>`
+        : `<td colspan="2"><span class="tag unscored">unscored</span>
+           <span style="color:var(--muted)">${esc(t.unscoredReason || '')}</span></td>`}
+    </tr>`).join('');
+
+  $('out').innerHTML = `
+    ${d.demo ? '<p class="demo">DEMO DATA — a labeled sample wallet. Add a CoinGecko API key for live audits; demo numbers are never presented as real.</p>' : ''}
+    <div class="hero">
+      <div class="gradeCard">
+        <div class="grade ${esc(s.grade)}">${esc(s.grade)}</div>
+        <div class="gradeLabel">execution grade<br>${esc(GRADE_LABEL[s.grade] || '')}</div>
+        <div class="bands">${bands}</div>
+      </div>
+      <div class="cards">
+        <div class="card"><div class="v">${fmt$(s.totalCostUsd)}</div><div class="k">hidden slippage cost</div>
+          <div class="note">${fmt$(s.grossCostUsd)} lost on adverse fills, ${fmt$(s.savingsUsd)} won back on favorable ones</div></div>
+        <div class="card"><div class="v">${fmtBps(s.weightedBps)}</div><div class="k">volume-weighted slippage</div>
+          <div class="note">median trade ${fmtBps(s.medianBps)} · ${s.adverseTradePct == null ? '—' : s.adverseTradePct.toFixed(0) + '%'} of fills adverse</div></div>
+        <div class="card"><div class="v">${fmt$(s.totalVolumeUsd)}</div><div class="k">scored volume</div>
+          <div class="note">${s.scoredTrades} of ${s.totalTrades} trades scored${s.unscoredTrades ? ` · ${s.unscoredTrades} unscored (no benchmark)` : ''}</div></div>
+        ${d.solBalance != null ? `<div class="card"><div class="v">${d.solBalance.toFixed(3)} SOL</div><div class="k">wallet balance (mainnet RPC)</div></div>` : ''}
+      </div>
+    </div>
+    <section><h2>Where the money leaked</h2>
+      <p class="hint">Cost share by venue. Thin pools charge you for the privilege.</p>
+      ${venueRows || '<p class="hint">No scored trades yet.</p>'}</section>
+    <section><h2>Worst fills</h2>
+      <p class="hint">Ranked by dollars lost, not basis points — size is what hurts.</p>
+      <div class="worstGrid">${worstCards}</div></section>
+    <section><h2>Every trade</h2>
+      <p class="hint">Unscored trades stay visible with their reason. Nothing is estimated.</p>
+      <div class="tableWrap"><table>
+        <tr><th>Time</th><th>Side</th><th>Token</th><th>Venue</th><th>Volume</th><th>Adverse slippage</th><th>Cost</th></tr>
+        ${tradeRows}
+      </table></div></section>`;
+}
+$('demoBtn').onclick = () => load('/api/demo');
+$('go').onclick = () => {
+  const w = $('wallet').value.trim();
+  if (w) load('/api/report?wallet=' + encodeURIComponent(w));
+  else $('status').textContent = 'Paste a wallet address, or hit See demo.';
+};
+$('wallet').addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); });
+// Deep link: /?wallet=<address> runs that live audit immediately.
+const deepWallet = new URLSearchParams(location.search).get('wallet');
+if (deepWallet) { $('wallet').value = deepWallet; $('go').click(); }
+else load('/api/demo');
+</script>
+</body>
+</html>
