@@ -4,7 +4,9 @@
 wallet's DEX swaps: every fill is compared with the pool's market price at
 that minute, and the hidden execution cost is totaled — per trade, per
 venue, with an A–F execution grade. Built for the Superteam **Long Tail**
-hackathon, Trading & Financial Markets track (Dec 2026). The numbers are
+hackathon, Trading & Financial Markets track (Dec 2026).
+
+**Live demo:** https://slipscope.vercel.app/ — paste any Solana wallet, or open `/?wallet=<address>` for an instant live audit. The numbers are
 right and the risk is visible — including the trades we refuse to score.
 
 ![SlipScope dashboard — grade, hidden cost, venue leakage](docs/screenshots/01-hero-grade.png)
@@ -107,9 +109,9 @@ docs/              screenshots, demo-video script, deploy guide
 - [x] Demo video script ≤ 3 min (`docs/DEMO_VIDEO_SCRIPT.md`)
 - [x] Deploy instructions (`docs/DEPLOY.md`)
 - [x] Verify live pipeline with hackathon Analyst key (2026-12-11, real wallet end-to-end)
-- [ ] Public GitHub repo (enola approves publish)
-- [ ] Deploy live demo + set key in host env (enola approves)
-- [ ] Record + upload demo video (enola's account)
+- [x] Public GitHub repo: github.com/gdddam/slipscope
+- [x] Live demo deployed: slipscope.vercel.app (key in host env)
+- [x] Demo video recorded (1:53); upload + link by enola
 - [ ] Submit on Superteam Earn before 15 Dec 23:59 UTC (enola)
 
 ## License
